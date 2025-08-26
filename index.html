@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoodTunes Pro - Feel the Beat of Your Mood</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    
+    <style>
+        * { font-family: 'Poppins', sans-serif; }
+        
+        .gradient-bg {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        .typing-effect {
+            overflow: hidden;
+            border-right: 0.15em solid #fff;
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: 0.15em;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+        
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #fff; }
+        }
+        
+        .loading-bar {
+            width: 0%;
+            animation: loadingProgress 4s ease-in-out infinite;
+        }
+        
+        @keyframes loadingProgress {
+            0% { width: 0%; }
+            50% { width: 100%; }
+            100% { width: 0%; }
+        }
+        
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .mood-button {
+            transition: all 0.3s ease;
+            transform: scale(1);
+        }
+        
+        .mood-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.7; }
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes pulseGlow {
+            from { box-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
+            to { box-shadow: 0 0 40px rgba(255, 255, 255, 0.6); }
+        }
+        
+        .music-visualizer {
+            display: flex;
+            align-items: flex-end;
+            height: 30px;
+            gap: 2px;
+        }
+        
+        .bar {
+            width: 3px;
+            background: linear-gradient(to top, #ff6b6b, #4ecdc4);
+            animation: musicBar 1s ease-in-out infinite alternate;
+        }
+        
+        .bar:nth-child(1) { animation-delay: 0s; }
+        .bar:nth-child(2) { animation-delay: 0.1s; }
+        .bar:nth-child(3) { animation-delay: 0.2s; }
+        .bar:nth-child(4) { animation-delay: 0.3s; }
+        .bar:nth-child(5) { animation-delay: 0.4s; }
+        
+        @keyframes musicBar {
+            from { height: 5px; }
+            to { height: 25px; }
+        }
+        
+        .bg-happy { background: linear-gradient(-45deg, #FFD700, #FFA500, #FF8C00, #FFB347); }
+        .bg-sad { background: linear-gradient(-45deg, #4A90E2, #7B68EE, #6495ED, #87CEEB); }
+        .bg-energetic { background: linear-gradient(-45deg, #FF4757, #FF6B7A, #FF1744, #FF5252); }
+        .bg-relaxed { background: linear-gradient(-45deg, #2ECC71, #27AE60, #00E676, #4CAF50); }
+        .bg-romantic { background: linear-gradient(-45deg, #E91E63, #F06292, #FF69B4, #FFB6C1); }
+        .bg-angry { background: linear-gradient(-45deg, #FF5722, #D32F2F, #F44336, #FF6347); }
+    </style>
+</head>
+<body class="overflow-hidden">
+    <audio id="backgroundMusic" loop>
+        <source src="https://www.soundjay.com/misc/sounds/magic-chime-02.wav" type="audio/wav">
+    </audio>
+
+    <!-- Intro Screen -->
+    <div id="introScreen" class="fixed inset-0 z-50 gradient-bg flex flex-col items-center justify-center text-white">
+        <div class="absolute top-6 right-6">
+            <button id="musicToggle" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                <i id="musicIcon" class="fas fa-volume-up text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="text-center mb-12">
+            <h1 class="text-6xl md:text-8xl font-bold mb-4 bg-gradient-to-r from-white via-yellow-200 to-pink-200 bg-clip-text text-transparent pulse-glow">
+                MoodTunes Pro
+            </h1>
+            <p class="text-xl md:text-2xl font-light opacity-90">Feel the Beat of Your Mood</p>
+        </div>
+        
+        <div class="music-visualizer mb-8">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+        
+        <div class="w-full max-w-md mx-auto">
+            <div class="glassmorphism rounded-full h-2 mb-4 overflow-hidden">
+                <div class="loading-bar h-full bg-gradient-to-r from-yellow-400 to-pink-400 rounded-full"></div>
+            </div>
+            <p id="loadingText" class="text-center text-lg typing-effect">Finding your vibe...</p>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="min-h-screen gradient-bg hidden">
+        <header class="glassmorphism p-4 md:p-6">
+            <div class="container mx-auto flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-2xl md:text-3xl font-bold text-white">MoodTunes Pro</h1>
+                    <div class="music-visualizer">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="voiceBtn" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                        <i class="fas fa-microphone text-white"></i>
+                    </button>
+                    
+                    <button id="aiMoodBtn" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                        <i class="fas fa-camera text-white"></i>
+                    </button>
+                    
+                    <button id="mainMusicToggle" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                        <i id="mainMusicIcon" class="fas fa-volume-up text-white"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 py-8">
+            <div id="moodMascot" class="fixed bottom-4 right-4 z-40">
+                <lottie-player
+                    src="https://assets10.lottiefiles.com/packages/lf20_x62chJ.json"
+                    background="transparent"
+                    speed="1"
+                    style="width: 100px; height: 100px;"
+                    loop
+                    autoplay>
+                </lottie-player>
+            </div>
+
+            <section class="text-center mb-12 fade-in">
+                <h2 class="text-4xl md:text-5xl font-bold text-white mb-4">How are you feeling today?</h2>
+                <p class="text-xl text-white/80 mb-8">Choose your mood and let us curate the perfect playlist for you</p>
+            </section>
+
+            <section id="moodSelection" class="mb-12">
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="happy">
+                        <div class="text-4xl mb-3">😊</div>
+                        <h3 class="text-xl font-semibold">Happy</h3>
+                        <p class="text-sm opacity-80">Upbeat & Joyful</p>
+                    </button>
+                    
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="sad">
+                        <div class="text-4xl mb-3">😔</div>
+                        <h3 class="text-xl font-semibold">Sad</h3>
+                        <p class="text-sm opacity-80">Melancholic & Deep</p>
+                    </button>
+                    
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="energetic">
+                        <div class="text-4xl mb-3">⚡</div>
+                        <h3 class="text-xl font-semibold">Energetic</h3>
+                        <p class="text-sm opacity-80">High Energy & Pumped</p>
+                    </button>
+                    
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="relaxed">
+                        <div class="text-4xl mb-3">😌</div>
+                        <h3 class="text-xl font-semibold">Relaxed</h3>
+                        <p class="text-sm opacity-80">Calm & Peaceful</p>
+                    </button>
+                    
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="romantic">
+                        <div class="text-4xl mb-3">❤️</div>
+                        <h3 class="text-xl font-semibold">Romantic</h3>
+                        <p class="text-sm opacity-80">Love & Passion</p>
+                    </button>
+                    
+                    <button class="mood-button glassmorphism p-6 rounded-2xl text-center text-white hover:scale-105 transition-all duration-300" data-mood="angry">
+                        <div class="text-4xl mb-3">😡</div>
+                        <h3 class="text-xl font-semibold">Angry</h3>
+                        <p class="text-sm opacity-80">Intense & Powerful</p>
+                    </button>
+                </div>
+            </section>
+
+            <section id="aiMoodSection" class="hidden mb-12">
+                <div class="glassmorphism rounded-2xl p-6 max-w-2xl mx-auto text-center">
+                    <h3 class="text-2xl font-bold text-white mb-4">AI Mood Detection</h3>
+                    <video id="webcam" class="w-full max-w-md mx-auto rounded-lg mb-4" autoplay muted></video>
+                    <div id="moodResult" class="text-white text-lg"></div>
+                </div>
+            </section>
+
+            <section id="musicPlayer" class="hidden mb-12">
+                <div class="glassmorphism rounded-2xl p-6 max-w-4xl mx-auto">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-2xl font-bold text-white">Now Playing</h3>
+                        <div class="flex space-x-2">
+                            <button id="prevBtn" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                                <i class="fas fa-backward text-white"></i>
+                            </button>
+                            <button id="playPauseBtn" class="glassmorphism p-4 rounded-full hover:bg-white/20 transition-all duration-300">
+                                <i class="fas fa-play text-white text-xl"></i>
+                            </button>
+                            <button id="nextBtn" class="glassmorphism p-3 rounded-full hover:bg-white/20 transition-all duration-300">
+                                <i class="fas fa-forward text-white"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="glassmorphism rounded-xl p-4">
+                            <h4 class="text-lg font-semibold text-white mb-3">Spotify Playlists</h4>
+                            <div id="spotifyPlaylists" class="space-y-2">
+                            </div>
+                        </div>
+                        
+                        <div class="glassmorphism rounded-xl p-4">
+                            <h4 class="text-lg font-semibold text-white mb-3">YouTube Music</h4>
+                            <div id="youtubePlayer"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="playlistSection" class="mb-12">
+                <div class="glassmorphism rounded-2xl p-6 max-w-4xl mx-auto">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-2xl font-bold text-white">Your Playlists</h3>
+                        <button id="createPlaylistBtn" class="glassmorphism px-4 py-2 rounded-lg hover:bg-white/20 transition-all duration-300 text-white">
+                            <i class="fas fa-plus mr-2"></i>Create Playlist
+                        </button>
+                    </div>
+                    <div id="userPlaylists" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    </div>
+                </div>
+            </section>
+
+            <section id="moodTracker" class="mb-12">
+                <div class="glassmorphism rounded-2xl p-6 max-w-4xl mx-auto">
+                    <h3 class="text-2xl font-bold text-white mb-6">Mood Tracker</h3>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div>
+                            <canvas id="moodChart" class="w-full"></canvas>
+                        </div>
+                        <div class="space-y-4">
+                            <h4 class="text-lg font-semibold text-white">Your Badges</h4>
+                            <div id="badgeContainer" class="grid grid-cols-2 gap-3">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="glassmorphism p-6 mt-12">
+            <div class="container mx-auto text-center text-white">
+                <div class="flex justify-center space-x-6 mb-4">
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">
+                        <i class="fab fa-facebook-f text-xl"></i>
+                    </a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">
+                        <i class="fab fa-twitter text-xl"></i>
+                    </a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">
+                        <i class="fab fa-instagram text-xl"></i>
+                    </a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">
+                        <i class="fab fa-spotify text-xl"></i>
+                    </a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">
+                        <i class="fab fa-youtube text-xl"></i>
+                    </a>
+                </div>
+                <div class="flex justify-center space-x-8 mb-4 text-sm">
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">About</a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">Contact</a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">Privacy</a>
+                    <a href="#" class="hover:text-yellow-300 transition-colors duration-300">Terms</a>
+                </div>
+                <p class="text-sm opacity-80">&copy; 2024 MoodTunes Pro. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <div id="particleContainer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
